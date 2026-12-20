@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, Mail, Copy, Check } from "lucide-react";
 import { Button } from "./Button";
 import { CONTACT_CONTENT, SITE_INFO } from "@/data/site-content";
 
@@ -16,9 +16,9 @@ interface FormValues {
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
-interface SubmissionState {
-  status: "idle" | "submitting" | "success" | "unconfigured" | "error";
-  message: string;
+interface PreparedEmail {
+  mailtoUrl: string;
+  plainText: string;
 }
 
 const INITIAL_VALUES: FormValues = {
@@ -66,13 +66,48 @@ function validateClient(values: FormValues): FieldErrors {
   return errors;
 }
 
+function buildMailtoPayload(values: FormValues): PreparedEmail {
+  const firstName = values.firstName.trim();
+  const lastName = values.lastName.trim();
+  const email = values.email.trim();
+  const mobilePhone = values.mobilePhone.trim();
+  const company = values.company.trim();
+  const comments = values.comments.trim();
+
+  const subject = `Customer Request Form: ${firstName} ${lastName}${
+    company ? ` (${company})` : ""
+  }`;
+
+  const bodyLines = [
+    "Customer Request Form — LinkSource Consultants",
+    "----------------------------------------------",
+    `First Name: ${firstName}`,
+    `Last Name: ${lastName}`,
+    `Email: ${email}`,
+    `Mobile Phone: ${mobilePhone}`,
+    `Company: ${company || "Not provided"}`,
+    "",
+    "Comments:",
+    comments || "No additional comments provided.",
+  ];
+
+  const body = bodyLines.join("\r\n");
+  const mailtoUrl = `mailto:${SITE_INFO.email.address}?subject=${encodeURIComponent(
+    subject
+  )}&body=${encodeURIComponent(body)}`;
+
+  return {
+    mailtoUrl,
+    plainText: `To: ${SITE_INFO.email.address}\nSubject: ${subject}\n\n${bodyLines.join("\n")}`,
+  };
+}
+
 export function ContactForm() {
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [submission, setSubmission] = useState<SubmissionState>({
-    status: "idle",
-    message: "",
-  });
+  const [formError, setFormError] = useState<string>("");
+  const [prepared, setPrepared] = useState<PreparedEmail | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const handleChange = (field: keyof FormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -83,84 +118,48 @@ export function ContactForm() {
         return next;
       });
     }
+    if (formError) setFormError("");
   };
 
   const handleReset = () => {
     setValues(INITIAL_VALUES);
     setErrors({});
-    setSubmission({ status: "idle", message: "" });
+    setFormError("");
+    setPrepared(null);
+    setCopied(false);
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleCopy = async () => {
+    if (!prepared) return;
+    try {
+      await navigator.clipboard.writeText(prepared.plainText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const clientErrors = validateClient(values);
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
-      setSubmission({
-        status: "error",
-        message: "Please review the highlighted required fields before submitting.",
-      });
+      setFormError("Please review the highlighted required fields before submitting.");
+      setPrepared(null);
       return;
     }
 
-    setSubmission({ status: "submitting", message: "" });
     setErrors({});
+    setFormError("");
+    setCopied(false);
 
-    try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
+    const emailPayload = buildMailtoPayload(values);
+    setPrepared(emailPayload);
 
-      const data = (await response.json()) as {
-        ok?: boolean;
-        code?: string;
-        message?: string;
-        fieldErrors?: FieldErrors;
-      };
-
-      if (response.ok && data.ok) {
-        setSubmission({
-          status: "success",
-          message:
-            data.message ||
-            "Your inquiry has been submitted. A member of our management staff will contact you within 24 hours.",
-        });
-        setValues(INITIAL_VALUES);
-        return;
-      }
-
-      if (data.fieldErrors) {
-        setErrors(data.fieldErrors);
-      }
-
-      if (response.status === 503 && data.code === "EMAIL_NOT_CONFIGURED") {
-        setSubmission({
-          status: "unconfigured",
-          message:
-            data.message ||
-            "Automated email delivery is not yet configured on this server.",
-        });
-        return;
-      }
-
-      setSubmission({
-        status: "error",
-        message:
-          data.message ||
-          "We could not process your request right now. Please contact us directly by phone or email.",
-      });
-    } catch {
-      setSubmission({
-        status: "error",
-        message:
-          "A network error occurred while sending your message. Please contact us directly by phone or email.",
-      });
-    }
+    // Open the device's default email application with the preloaded message
+    window.location.href = emailPayload.mailtoUrl;
   };
-
-  const isSubmitting = submission.status === "submitting";
 
   return (
     <div className="rounded-[2px] border border-border-subtle bg-paper p-6 sm:p-8 lg:p-10">
@@ -172,58 +171,66 @@ export function ContactForm() {
       </p>
       <p className="mt-3 text-xs text-ink-muted">
         Fields marked with <span className="font-bold text-crimson">*</span> are required.
+        Submitting will prepare your message and open your device&apos;s email application addressed to{" "}
+        <span className="font-medium text-navy-900">{SITE_INFO.email.address}</span>.
       </p>
 
-      {/* Live Status Alerts */}
-      {submission.status === "success" && (
+      {/* Email App Launch Confirmation & Direct Fallbacks */}
+      {prepared && (
         <div
           role="status"
-          className="mt-6 flex items-start gap-3 rounded-[2px] border border-success/30 bg-success/[0.06] p-4 text-sm text-success"
+          className="mt-6 rounded-[2px] border border-success/30 bg-success/[0.06] p-4 text-sm text-ink-primary"
         >
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <p>{submission.message}</p>
-        </div>
-      )}
-
-      {submission.status === "unconfigured" && (
-        <div
-          role="alert"
-          className="mt-6 flex items-start gap-3 rounded-[2px] border border-bronze/50 bg-canvas p-4 text-sm text-ink-primary"
-        >
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-bronze-dark" aria-hidden="true" />
-          <div className="space-y-1.5">
-            <p className="font-semibold text-navy-900">
-              Form validated — email delivery configuration required
-            </p>
-            <p className="text-ink-secondary">{submission.message}</p>
-            <p className="text-ink-secondary">
-              In the meantime, please email{" "}
-              <a
-                href={SITE_INFO.email.href}
-                className="font-semibold text-navy-900 underline underline-offset-4"
-              >
-                {SITE_INFO.email.address}
-              </a>{" "}
-              or call{" "}
-              <a
-                href={SITE_INFO.phone.href}
-                className="font-semibold text-navy-900 tabular-nums underline underline-offset-4"
-              >
-                {SITE_INFO.phone.raw}
-              </a>
-              .
-            </p>
+          <div className="flex items-start gap-3">
+            <CheckCircle2
+              className="mt-0.5 h-5 w-5 shrink-0 text-success"
+              aria-hidden="true"
+            />
+            <div className="flex-1 space-y-2">
+              <p className="font-semibold text-success">
+                Your email message has been prepared for {SITE_INFO.email.address}.
+              </p>
+              <p className="text-ink-secondary">
+                If your email application did not open automatically, use the button below to launch it or copy the prefilled message into your webmail client.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href={prepared.mailtoUrl}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-[2px] bg-navy-900 px-4 py-2 text-xs font-semibold text-white transition-[background-color] duration-150 hover:bg-navy-800"
+                >
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Open Email App</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-[2px] border border-navy-900 bg-paper px-4 py-2 text-xs font-semibold text-navy-900 transition-[background-color] duration-150 hover:bg-canvas"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                      <span>Copied Message</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Copy Message Details</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {submission.status === "error" && (
+      {formError && (
         <div
           role="alert"
           className="mt-6 flex items-start gap-3 rounded-[2px] border border-crimson/30 bg-crimson/[0.05] p-4 text-sm text-crimson"
         >
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <p>{submission.message}</p>
+          <p>{formError}</p>
         </div>
       )}
 
@@ -411,10 +418,10 @@ export function ContactForm() {
             Submit Your Message:
           </legend>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? "Submitting..." : "Submit"}
+            <Button type="submit" variant="primary" size="lg">
+              Submit
             </Button>
-            <Button type="reset" variant="secondary" size="lg" disabled={isSubmitting}>
+            <Button type="reset" variant="secondary" size="lg">
               Reset
             </Button>
           </div>

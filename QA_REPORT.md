@@ -15,7 +15,7 @@
 | 3. All original business information is preserved | **PASS** | Address, phone (`4434738288`), email (`admin@linkconsult.biz`), brand tagline (`Convenience. Trust. Security`), Vision/Mission/Goal, 3 full biographies, 11 services, 15 MD + 4 GA projects, and 6 form fields verified intact. |
 | 4. All navigation links work | **PASS** | Desktop nav + `Products & Services` dropdown + footer links + breadcrumbs + all 5 legacy `308` permanent redirects (`/home`, `/about_us`, `/products__services`, `/products__services/linksource_energy_efficiency_projects`, `/contact_us`) verified. |
 | 5. Mobile navigation works | **PASS** | Verified at `390×844`: slide-over drawer opens, displays all 5 routes + contact info, and closes cleanly. |
-| 6. Contact form behaviour is functional | **PASS** | Client & server validation (`POST /api/contact`) tested: empty submission displays inline field errors; Reset clears inputs & alerts; valid submission returns honest HTTP `503 EMAIL_NOT_CONFIGURED` guidance until email provider env vars are configured. |
+| 6. Contact form behaviour is functional | **PASS** | Client-side validation tested; valid submission preloads all fields into a `mailto:admin@linkconsult.biz` message and opens the device's default email app, with direct **Open Email App** and **Copy Message Details** fallback actions. |
 | 7. No broken images or missing assets | **PASS** | `hero-bridge.jpg` and `energy-architecture.jpg` verified via `/_next/image` (`200 OK`, `naturalWidth > 0`) on desktop and mobile. |
 | 8. Typography and spacing remain consistent | **PASS** | `Newsreader` (editorial headings) + `Source Sans 3` (body & `tabular-nums`) self-hosted via `next/font/google` with consistent 8px spacing scale and hairline hierarchy. |
 | 9. No horizontal overflow occurs | **PASS** | `0` horizontal overflows measured across all 5 pages at both `1440×900` (body `1424.67px`) and `390×844` (body `374.67px`). |
@@ -57,13 +57,6 @@
 
 ---
 
-## 4. Production Deployment Requirements (Contact Form Email Delivery)
+## 4. Contact Form Email Delivery (`mailto:` Client Handoff)
 
-Because the legacy Turbify endpoint (`raven.turbify.biz/yssemail`) cannot be called from an independent Next.js deployment, `/api/contact` implements full server-side validation and integrates with the Resend REST API when configured:
-
-1. Copy `.env.example` to `.env.local` (or set in your hosting provider's environment variables).
-2. Configure:
-   - `RESEND_API_KEY` — API key from a verified Resend account
-   - `CONTACT_FROM_EMAIL` — verified sender address on `linkconsult.biz` (e.g., `website@linkconsult.biz`)
-   - `CONTACT_TO_EMAIL` — defaults to `admin@linkconsult.biz`
-3. Until these variables are set, `/api/contact` validates submissions and returns HTTP `503` (`EMAIL_NOT_CONFIGURED`) with a clear fallback notice directing visitors to email `admin@linkconsult.biz` or call `4434738288`.
+Because no server-side email service (such as Resend) is configured for this deployment, [ContactForm.tsx](src/components/ContactForm.tsx) validates all 6 fields (`First Name`, `Last Name`, `Email`, `Mobile Phone`, `Company`, `Comments`), formats the complete inquiry into a URL-encoded `mailto:admin@linkconsult.biz` URI, and opens the visitor's default email application directly—alongside on-page **Open Email App** and **Copy Message Details** fallback buttons for webmail users.
