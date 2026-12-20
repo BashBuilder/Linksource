@@ -20,65 +20,81 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
-      {/* Editorial Split Hero */}
-      <section className="border-b border-border-subtle bg-paper">
-        <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-20 lg:px-12 lg:py-24">
-          <div className="animate-page-settle grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <p className="text-sm font-semibold tracking-[0.04em] text-bronze-dark">
-                {HOME_CONTENT.companyHeading}
-              </p>
-              <h1 className="mt-4 font-serif text-[clamp(2.35rem,4.4vw,3.75rem)] font-medium leading-[1.1] tracking-[-0.02em] text-navy-900">
-                {HOME_CONTENT.tagline}
-              </h1>
-              <p className="mt-6 max-w-[60ch] text-[1.125rem] leading-[1.68] text-ink-secondary sm:text-[1.1875rem]">
-                {HOME_CONTENT.introParagraph}
-              </p>
+      {/* Full-Bleed Architectural Image Hero with Institutional Navy Overlay */}
+      <section className="relative overflow-hidden border-b border-white/10 bg-navy-950 text-white dark-surface">
+        {/* Background Image */}
+        <div className="absolute inset-0">
+          <Image
+            src="/images/hero-bridge.jpg"
+            alt="Suspension bridge spanning calm coastal waters toward a modern financial district skyline"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+          {/* Layered institutional navy scrim for crisp text legibility across all viewports */}
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#0A172B]/95 via-[#0F223D]/84 to-[#0A172B]/62"
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[#0A172B]/90 via-transparent to-[#0A172B]/45"
+            aria-hidden="true"
+          />
+        </div>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
-                <LinkButton href="/services" variant="primary" size="lg">
-                  Explore Products &amp; Services
-                </LinkButton>
-                <LinkButton href="/contact" variant="secondary" size="lg">
-                  Contact Us
-                </LinkButton>
-              </div>
+        {/* Foreground Content */}
+        <div className="relative z-10 mx-auto max-w-[1240px] px-5 py-16 sm:px-8 md:py-24 lg:px-12 lg:py-28">
+          <div className="animate-page-settle max-w-[740px]">
+            <p className="text-sm font-semibold tracking-[0.06em] text-[#E2CBA3]">
+              {HOME_CONTENT.companyHeading}
+            </p>
+            <h1 className="mt-4 font-serif text-[clamp(2.45rem,4.6vw,3.85rem)] font-medium leading-[1.1] tracking-[-0.02em] text-white">
+              {HOME_CONTENT.tagline}
+            </h1>
+            <p className="mt-6 max-w-[60ch] text-[1.125rem] leading-[1.7] text-white/90 sm:text-[1.1875rem]">
+              {HOME_CONTENT.introParagraph}
+            </p>
 
-              <div className="mt-10 grid grid-cols-1 gap-4 border-t border-border-subtle pt-6 text-sm sm:grid-cols-3">
-                <div>
-                  <p className="font-semibold text-navy-900">Headquarters</p>
-                  <p className="mt-0.5 text-ink-secondary">
-                    {SITE_INFO.address.city}, {SITE_INFO.address.state}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-semibold text-navy-900">Markets Served</p>
-                  <p className="mt-0.5 text-ink-secondary">United States &amp; Africa</p>
-                </div>
-                <div>
-                  <p className="font-semibold text-navy-900">Utility Programs</p>
-                  <p className="mt-0.5 text-ink-secondary">BGE &amp; Georgia Power</p>
-                </div>
-              </div>
+            <div className="mt-9 flex flex-wrap items-center gap-4">
+              <LinkButton href="/services" variant="light" size="lg">
+                Explore Products &amp; Services
+              </LinkButton>
+              <Link
+                href="/contact"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-[2px] border border-white/45 bg-navy-950/35 px-7 py-3 text-base font-semibold tracking-[0.01em] text-white backdrop-blur-[2px] transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-white hover:bg-white/15 active:scale-[0.98]"
+              >
+                Contact Us
+              </Link>
             </div>
+          </div>
 
-            <div className="lg:col-span-5">
-              <figure className="overflow-hidden rounded-[2px] border border-border-subtle bg-canvas">
-                <div className="relative aspect-[4/3] w-full">
-                  <Image
-                    src="/images/hero-bridge.jpg"
-                    alt="Suspension bridge spanning calm coastal waters toward a modern financial district skyline"
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover"
-                  />
-                </div>
-                <figcaption className="flex items-center justify-between border-t border-border-subtle bg-canvas px-4 py-3 text-[0.8125rem] text-ink-muted">
-                  <span>{SITE_INFO.brandTagline}</span>
-                  <span>Baltimore, Maryland</span>
-                </figcaption>
-              </figure>
+          <div className="mt-14 grid grid-cols-1 gap-6 border-t border-white/15 pt-7 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#D7C3A1]">
+                Headquarters
+              </p>
+              <p className="mt-1 text-white/90">
+                {SITE_INFO.address.city}, {SITE_INFO.address.state}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#D7C3A1]">
+                Markets Served
+              </p>
+              <p className="mt-1 text-white/90">United States &amp; Africa</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#D7C3A1]">
+                Utility Programs
+              </p>
+              <p className="mt-1 text-white/90">BGE &amp; Georgia Power</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#D7C3A1]">
+                Guiding Principle
+              </p>
+              <p className="mt-1 text-white/90">{SITE_INFO.brandTagline}</p>
             </div>
           </div>
         </div>
