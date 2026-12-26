@@ -1,22 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "linksource",
-  "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-17",
-  "compatibility_flags": [
-    "nodejs_compat",
-    "global_fetch_strictly_public"
-  ],
   "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "directory": "./out",
+    "not_found_handling": "404-page"
   },
-  "services": [
-    {
-      "binding": "WORKER_SELF_REFERENCE",
-      "service": "linksource"
-    }
-  ],
   "observability": {
     "enabled": true
   }

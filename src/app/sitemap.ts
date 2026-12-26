@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { SITE_INFO } from "@/data/site-content";
 
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = SITE_INFO.siteUrl;
   const now = new Date();
